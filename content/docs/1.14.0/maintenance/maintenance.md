@@ -141,6 +141,13 @@ drain failure and proceed with maintenance operations if it seems to take too lo
 to protect data. Always look at events and/or logs to try to determine WHY the drain is not progressing and take actions
 to fix the underlying issue.
 
+The replica of a strict-local volume is pinned to its node and cannot be evicted. Under the `Block If Contains Last
+Replica`, `Block For Eviction`, and `Block For Eviction If Contains Last Replica` policies, such a volume blocks the drain
+for as long as it exists. To allow the drain once the strict-local volumes on the node are detached and their replicas
+are stopped, enable the setting [Skip Strict-Local Volume Eviction on Node
+Drain](../../references/settings#skip-strict-local-volume-eviction-on-node-drain). Note that the drained node still
+holds the only copy of the data of these volumes, so removing the node results in data loss.
+
 ### Block If Contains Last Replica
 
 This is the default policy. It is intended to provide a good balance between convenience and data protection. While it

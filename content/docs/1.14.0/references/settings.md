@@ -15,6 +15,7 @@ weight: 1
   - [Stable Longhorn Versions](#stable-longhorn-versions)
 - [General](#general)
   - [Node Drain Policy](#node-drain-policy)
+  - [Skip Strict-Local Volume Eviction on Node Drain](#skip-strict-local-volume-eviction-on-node-drain)
   - [Detach Manually Attached Volumes When Cordoned](#detach-manually-attached-volumes-when-cordoned)
   - [Automatically Clean up System Generated Snapshot](#automatically-clean-up-system-generated-snapshot)
   - [Automatically Clean up Outdated Snapshots of Recurring Backup Jobs](#automatically-clean-up-outdated-snapshots-of-recurring-backup-jobs)
@@ -217,6 +218,28 @@ Define the policy to use when a node with the last healthy replica of a volume i
 Each option has benefits and drawbacks. See [Node Drain Policy
 Recommendations](../../maintenance/maintenance/#node-drain-policy-recommendations) for help deciding which is most
 appropriate in your environment.
+
+Replicas of strict-local volumes cannot be evicted. See the setting [Skip Strict-Local Volume Eviction on Node
+Drain](#skip-strict-local-volume-eviction-on-node-drain) for how the blocking policies handle them.
+
+#### Skip Strict-Local Volume Eviction on Node Drain
+
+> Default: `false`
+
+This setting only takes effect when the [Node Drain Policy](#node-drain-policy) is `block-for-eviction`,
+`block-for-eviction-if-contains-last-replica`, or `block-if-contains-last-replica`. The replica of a strict-local
+volume (a volume with `dataLocality` set to `strict-local`) is pinned to its node and cannot be evicted, so these
+policies block the drain for as long as the volume exists.
+
+When enabled, Longhorn does not request eviction for replicas of strict-local volumes on a draining node, and allows the
+drain once every volume on the node is detached and these replicas are stopped. A warning event is recorded on each
+strict-local volume left on the drained node.
+
+This is useful for workloads that manage data redundancy at the application level (for example, replicated databases)
+and use strict-local volumes for performance.
+
+> **Warning:** The drained node holds the only copy of the data of these volumes. Removing the node after the drain
+> results in data loss.
 
 #### Detach Manually Attached Volumes When Cordoned
 
