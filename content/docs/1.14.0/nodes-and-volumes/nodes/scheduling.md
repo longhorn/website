@@ -37,6 +37,8 @@ The setting **Disable Scheduling On Cordoned Node** determines whether cordoned 
 
 Longhorn prioritizes spreading replicas across different **nodes** and **zones** to improve fault tolerance. A **"new"** node or zone is one that does **not** currently host any replica of the volume, while an **"existing"** node or zone already hosts a replica of the volume. The selection logic proceeds in the following order:
 
+These rules spread the replicas of one volume. To keep the single-replica volumes of one application on different nodes, see [Volume Anti-Affinity](../../../high-availability/volume-anti-affinity).
+
 The scheduler attempts to place the new replica in the most "isolated" location possible, following this hierarchy of preference:
 1.  **New Node in a New Zone** (most preferred)
 2.  **New Node in an Existing Zone**
