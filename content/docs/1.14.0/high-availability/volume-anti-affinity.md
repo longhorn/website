@@ -137,7 +137,7 @@ Longhorn reads three kinds of pod rules.
 | --- | --- |
 | Required pod anti-affinity (`requiredDuringSchedulingIgnoredDuringExecution`) | **Required**: the volume is never placed on a node that holds a related volume. If no other node is available, the volume waits. |
 | Preferred pod anti-affinity (`preferredDuringSchedulingIgnoredDuringExecution`) | **Preferred**: the volume goes to the node with the fewest related volumes. It never waits. |
-| Topology spread constraint (`topologySpreadConstraints`) | **Preferred**, also with `whenUnsatisfiable: DoNotSchedule`. |
+| Topology spread constraint (`topologySpreadConstraints`) | **Preferred**, even when `whenUnsatisfiable` is set to `DoNotSchedule`. |
 
 A rule is inherited only when it spreads the pods of the application itself across nodes:
 
@@ -169,14 +169,18 @@ kubectl -n longhorn-system describe volumes.longhorn.io <volume-name>
 
 ## How Longhorn Places the Volumes
 
-**Volumes of one pod.** The volumes of one pod are not related to each other. The pod fails when any of its volumes fails, so separating them does not help.
+### Volumes of One Pod
 
-**When the rules apply.** Longhorn applies the rules whenever it chooses a node for a replica: when the volume is first created, and when the replica is moved by an eviction, for example during a node drain.
+The volumes of one pod are not related to each other. The pod fails when any of its volumes fails, so separating them does not help.
 
-**Data locality comes first.**
+### When the Rules Apply
 
-- With `dataLocality: strict-local`, the replica always stays on the node of the pod, so volume anti-affinity has no effect. The pod rules already spread such volumes.
-- With `dataLocality: best-effort`, the replica goes to the node of the pod whenever that node can hold it. The rules apply only when the replica has to go to another node.
+Longhorn applies the rules whenever it chooses a node for a replica: when the volume is first created, and when the replica is moved by an eviction (for example, during a node drain).
+
+### Data Locality Comes First
+
+- With `dataLocality: "strict-local"`, the replica always stays on the node of the pod, so volume anti-affinity has no effect. The pod rules already spread such volumes.
+- With `dataLocality: "best-effort"`, the replica goes to the node of the pod whenever that node can hold it. The rules apply only when the replica has to go to another node.
 
 ## Spread Across Zones and Nodes
 
@@ -189,7 +193,7 @@ parameters:
   volumeAntiAffinity: "enabled"
 ```
 
-`volumeTopology: zonal` keeps each volume in the zone of its pod, and volume anti-affinity spreads the volumes in each zone across nodes. For example, six Kafka brokers that are spread over three zones and over nodes get the same isolation for their data: a zone failure affects two brokers, and a node failure affects one.
+`volumeTopology: "zonal"` keeps each volume in the zone of its pod, and volume anti-affinity spreads the volumes in each zone across nodes. For example, six Kafka brokers spread across three zones and across nodes within each zone get the same isolation for their data: a zone failure affects two brokers, and a node failure affects one.
 
 ## When a Volume Cannot Be Placed
 
@@ -199,8 +203,8 @@ With a required term, a volume waits when every node that could hold it already 
 | --- | --- | --- |
 | The `Scheduled` condition of the volume is `False`, and its message contains `volume anti-affinity cannot be satisfied` | No node is left for this volume. | Add a node or free one. To place the volume on a shared node anyway, disable volume anti-affinity on the volume. |
 | A `ReplicaEvictionBlocked` event on a detached volume | An eviction, for example a node drain, cannot move the replica because no node is left. The message lists the nodes that hold related volumes. | Same as above. |
-| The `Scheduled` condition has the reason `WaitingForVolumeAntiAffinityFromPod` | Longhorn is waiting to learn the rules of the pod before the first placement. | Normally this ends within moments. If it stays, check that the pod exists and that `longhorn-global-manager` is running. |
-| A `VolumeAntiAffinityMultiplePods` event | Several pods use the PVC, so Longhorn cannot tell which rules to follow and leaves the terms as they are. | Use one PVC per pod for volumes that should be spread. |
+| The `Scheduled` condition has the reason `WaitingForVolumeAntiAffinityFromPod` | Longhorn is waiting to learn the rules of the pod before the first placement. | Normally, this resolves within moments. If it persists, check that the pod exists and that `longhorn-global-manager` is running. |
+| A `VolumeAntiAffinityMultiplePods` event | Multiple pods use the same PVC, so Longhorn cannot determine which pod's rules to follow and leaves the volume's terms unchanged. | Use one PVC per pod for volumes that should be spread. |
 
 To check the condition:
 
@@ -223,12 +227,12 @@ The volume then ignores its terms, and other volumes stop treating it as related
 StorageClass parameters cannot be changed, and existing volumes keep their behavior. To use the feature for an existing workload:
 
 - For new volumes, create a new StorageClass and use it in the workload.
-- For an existing single-replica volume, set `spec.volumeAntiAffinity` to `enabled` on the volume. Longhorn then inherits the terms from the pod.
+- For an existing single-replica volume, set `spec.volumeAntiAffinity` to `enabled` on the volume. Longhorn then inherits the terms from the pod and applies them starting with the next replica placement.
 
 ## Limitations
 
 - **Volumes placed at the same moment.** Longhorn places each volume independently. Related volumes that are placed at the same time can land on one node even with a required term. This can happen when a StatefulSet uses `podManagementPolicy: Parallel`, or when a node drain moves several related volumes at once. With the default `OrderedReady` policy, this is rare.
-- **Number of nodes.** A required term needs at least as many nodes as related volumes. With one volume per pod, that is one node per pod. Because the volumes of one pod are not related, a pod with several volumes can occupy several nodes, and the application can need more nodes than it has pods.
+- **Number of nodes.** A required term needs at least as many nodes as related volumes. With one volume per pod, that is one node per pod. However, because Longhorn places each volume independently rather than grouping a pod's volumes onto one node, a pod with multiple volumes can occupy multiple nodes. Each of those nodes is then blocked from holding related volumes of other pods, so the application can require more nodes than it has pods.
 - **Existing replicas.** Longhorn does not move replicas that already share a node. The rules apply from the next placement of a replica.
 - **Volumes without a PVC.** Longhorn finds the pod through the PVC. A volume that is not used through a PVC inherits nothing.
 

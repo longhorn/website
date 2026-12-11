@@ -495,12 +495,12 @@ Controls whether Longhorn stores a topology requirement on newly provisioned vol
 
 > Default: `"disabled"`
 
-Keeps the single-replica volumes of one application on different nodes by inheriting the node spreading rules of the pods: pod anti-affinity and topology spread constraints on `kubernetes.io/hostname`.
+Keeps an application's single-replica volumes on different nodes by inheriting node-spreading rules from its pods: pod anti-affinity and topology spread constraints on `kubernetes.io/hostname`.
 
 **Options:**
 
 - `"disabled"` (default): Volumes are placed independently of each other.
-- `"enabled"`: Each volume inherits the rules of its pod. A required pod anti-affinity rule keeps the volume off the nodes that hold a volume with the same rule. A preferred rule or a topology spread constraint favors the nodes that hold the fewest of them.
+- `"enabled"`: Each volume inherits the rules of its pod. A required pod anti-affinity rule keeps the volume off nodes that already hold a volume with the same rule. A preferred pod anti-affinity rule or a topology spread constraint favors nodes that hold the fewest volumes with the same rule.
 
 **Requirements and Constraints:**
 
@@ -508,7 +508,7 @@ Keeps the single-replica volumes of one application on different nodes by inheri
 - `volumeBindingMode` must be `WaitForFirstConsumer`.
 - `dataLayout.type` must not be `"sharded"`.
 
-Longhorn rejects a StorageClass that enables the parameter without meeting these requirements.
+Longhorn rejects any StorageClass that sets `volumeAntiAffinity` to `"enabled"` without meeting these requirements.
 
 > For more details, see [Volume Anti-Affinity](../../high-availability/volume-anti-affinity).
 
