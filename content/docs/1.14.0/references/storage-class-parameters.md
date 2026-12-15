@@ -41,6 +41,7 @@ parameters:
 #  replicaZoneSoftAntiAffinity: "ignored"
 #  replicaDiskSoftAntiAffinity: "ignored"
 #  nfsOptions: "soft,timeo=150,retrans=3"
+#  endpointNetwork: "kube-system/demo-172-16-0-0"
 #  dataEngine: "v1"
 #  freezeFSForSnapshot: "ignored"
 #  strictTopology: "false"
@@ -364,6 +365,20 @@ Overrides for NFS mount of RWX volumes to the share-manager. Use this field with
 > **Note**: Built-in options vary by release. Check your release details before setting this.
 
 > For more details, see [ReadWriteMany (RWX) Volume](../../nodes-and-volumes/volumes/rwx-volumes#configuring-volume-mount-options-for-generic-non-migratable-rwx-volumes).
+
+### Endpoint Network *(field: `parameters.endpointNetwork`)*
+
+> Default: `""`
+> Example: `"kube-system/demo-172-16-0-0"`
+
+The Multus NetworkAttachmentDefinition, in `<NAMESPACE>/<NAME>` format, that the Share Manager of the RWX volume serves NFS on. When empty, the volume uses the network from the global setting.
+
+- Only supported for `ReadWriteMany` volumes that are not migratable.
+- Cannot be changed after the volume is created.
+- The Longhorn CSI driver refuses to attach a volume with this parameter. The volume is mounted over NFS by clients on that network.
+
+> Global setting: [Endpoint Network for RWX Volume](../settings#endpoint-network-for-rwx-volume).
+> For more details, see [Storage Network](../../advanced-resources/deploy/storage-network#setting-endpoint-network-for-a-single-rwx-volume).
 
 ### Data Engine *(field: `parameters.dataEngine`)*
 
