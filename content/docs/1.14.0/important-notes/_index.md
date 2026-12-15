@@ -39,6 +39,7 @@ For the full release note, see the Longhorn v{{< current-version >}} release not
   - [Age-Based Retention for Recurring Jobs](#age-based-retention-for-recurring-jobs)
 - [Networking](#networking)
   - [Internal Network Policies](#internal-network-policies)
+  - [Per-Volume Endpoint Network for RWX Volumes](#per-volume-endpoint-network-for-rwx-volumes)
 
 ## Breaking Changes
 
@@ -307,3 +308,11 @@ These resources are defined in `longhorn.yaml` and `longhorn-okd.yaml`. Do not u
 If an upgrade fails because these policies block required traffic, set `networkPolicies.restrictInternalTraffic=false` and retry the same upgrade.
 
 For more information, see [Issue #13438](https://github.com/longhorn/longhorn/issues/13438).
+
+### Per-Volume Endpoint Network for RWX Volumes
+
+Longhorn v{{< current-version >}} lets you give a single RWX volume its own endpoint network by setting the `endpointNetwork` StorageClass parameter. Previously, every RWX volume used the network from the [Endpoint Network for RWX Volume](../references/settings/#endpoint-network-for-rwx-volume) setting, so RWX volumes could not be exposed on separate, isolated networks. The setting still applies to RWX volumes that do not set the parameter.
+
+Clients on the volume's network mount the volume directly over NFS. Pods in the Longhorn cluster cannot use such a volume through its PVC, because the Longhorn CSI driver refuses to attach it.
+
+For more information, see [Issue #13695](https://github.com/longhorn/longhorn/issues/13695) and [Storage Network](../advanced-resources/deploy/storage-network#setting-endpoint-network-for-a-single-rwx-volume).
