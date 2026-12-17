@@ -58,7 +58,7 @@ From the project view in Rancher, go to **Apps && Marketplace > Longhorn > Insta
         backup-target-credential-secret: rustfs-secret
         #allow-recurring-job-while-volume-detached:
         #create-default-disk-labeled-nodes:
-        default-data-path: /var/lib/longhorn-example/
+        default-data-path: {"v1":"/var/lib/longhorn-example/","v2":""}
         #replica-soft-anti-affinity:
         #replica-auto-balance:
         #storage-over-provisioning-percentage:
@@ -127,7 +127,7 @@ You can also provide a copy of the `values.yaml` file with the default settings 
       backupTarget: s3://backupbucket@us-east-1/backupstore
       backupTargetCredentialSecret: rustfs-secret
       createDefaultDiskLabeledNodes: true
-      defaultDataPath: /var/lib/longhorn-example/
+      defaultDataPath: {"v1":"/var/lib/longhorn-example/","v2":""}
       replicaSoftAntiAffinity: false
       storageOverProvisioningPercentage: 600
       storageMinimalAvailablePercentage: 15
