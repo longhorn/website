@@ -28,6 +28,7 @@ For the full release note, see the Longhorn v{{< current-version >}} release not
 - [General](#general)
   - [Kubernetes Version Requirement](#kubernetes-version-requirement)
   - [Manual Checks Before Upgrade](#manual-checks-before-upgrade)
+  - [Data Engine-Specific Default Data Path](#data-engine-specific-default-data-path)
 - [Scheduling](#scheduling)
   - [Volume Topology Constraint](#volume-topology-constraint)
   - [Scheduler Extender](#scheduler-extender)
@@ -188,6 +189,28 @@ Automated pre-upgrade checks do not cover all scenarios. Manual checks via kubec
 - Avoid upgrading when volumes are in the "Faulted" state, as unusable replicas may be deleted, causing permanent data loss if no backups exist.
 - Avoid upgrading if a failed BackingImage exists. See [Backing Image](../advanced-resources/backing-image/backing-image) for details.
 - Creating a [Longhorn system backup](../advanced-resources/system-backup-restore/backup-longhorn-system) before upgrading is recommended to ensure recoverability.
+
+### Data Engine-Specific Default Data Path
+
+The [Default Data Path](../references/settings/#default-data-path) setting is now data engine-specific. The new default value is `{"v1":"/var/lib/longhorn/","v2":""}`.
+
+- `v1`: An absolute directory path for the filesystem-type default disk. Block device paths and PCI BDF addresses are rejected. If empty, `/var/lib/longhorn/` is used when default disks are created.
+- `v2`: A block device path (`/dev/...`) or a PCI BDF address for the block-type default disk. If empty, no block-type default disk is created.
+
+When Longhorn creates default disks on a new node, it creates a filesystem-type disk from the `v1` value if the V1 Data Engine is enabled. It also creates a block-type disk from the `v2` value if the V2 Data Engine is enabled, the `v2` value is not empty, and the V2 Data Engine is not disabled on the node.
+
+During the upgrade to Longhorn v{{< current-version >}}, an existing single value is converted based on its format. The value is assigned to one data engine only, and the other data engine's value is left empty:
+
+| Existing value | Converted value |
+| --- | --- |
+| A directory path, for example `/mnt/longhorn/` | `{"v1":"/mnt/longhorn/","v2":""}` |
+| A block device path or PCI BDF address, for example `/dev/sdb` | `{"v1":"","v2":"/dev/sdb"}` |
+
+Single values supplied at installation time, for example through the `longhorn-default-setting` ConfigMap, are converted the same way.
+
+> **Important:** If the setting previously contained a block device path or a PCI BDF address, the upgrade stores an empty `v1` value. When Longhorn creates default disks on a new node, an empty `v1` value means `/var/lib/longhorn/`. As a result, new nodes get a filesystem-type default disk at `/var/lib/longhorn/` as well as the block-type disk. To avoid this, set the `v1` value to the directory you want, disable the V1 Data Engine, or use [Create Default Disk on Labeled Nodes](../references/settings/#create-default-disk-on-labeled-nodes). Existing nodes keep their disks.
+
+For more information, see [Issue #13532](https://github.com/longhorn/longhorn/issues/13532) and [Default Disks and Node Configuration](../nodes-and-volumes/nodes/default-disk-and-node-config).
 
 ## Scheduling
 

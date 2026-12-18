@@ -342,11 +342,11 @@ The available modes are:
 
 #### Default Data Path
 
-> Default: `/var/lib/longhorn/`
+> Default: `{"v1":"/var/lib/longhorn/","v2":""}`
 
 Default path to use for storing data on a host.
 
-Can be used with `Create Default Disk on Labeled Nodes` option, to make Longhorn only use the nodes with specific storage mounted at, for example, `/opt/longhorn` when scaling the cluster.
+Can be used with `Create Default Disk on Labeled Nodes` option, to make Longhorn only use the nodes with specific storage mounted at, for example, `{"v1":"/opt/longhorn","v2":""}` when scaling the cluster.
 
 #### Default Longhorn Static StorageClass Name
 
