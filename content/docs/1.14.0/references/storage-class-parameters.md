@@ -45,6 +45,7 @@ parameters:
 #  freezeFSForSnapshot: "ignored"
 #  strictTopology: "false"
 #  volumeTopology: "any"
+#  volumeAntiAffinity: "disabled"
 # allowedTopologies:
 #   - matchLabelExpressions:
 #       - key: topology.kubernetes.io/zone
@@ -489,6 +490,27 @@ Controls whether Longhorn stores a topology requirement on newly provisioned vol
 - **CSI Topology Keys:** You must include the corresponding topology key in [`csi-allowed-topology-keys`](../settings#csi-allowed-topology-keys) (`topology.kubernetes.io/zone` for `"zonal"`, or `topology.kubernetes.io/region` for `"regional"`). If nodes report the requested key but your setting filters it out, provisioning will be rejected rather than falling back to an unconstrained volume.
 
 > **Recommendation:** Use `volumeBindingMode: WaitForFirstConsumer` alongside `volumeTopology`. This ensures the resolved failure domain follows the scheduling decision of the first consumer pod. For more details, see [Topology-Aware Provisioning](../../nodes-and-volumes/nodes/topology-aware-provisioning).
+
+### Volume Anti-Affinity *(field: `parameters.volumeAntiAffinity`)*
+
+> Default: `"disabled"`
+
+Keeps an application's single-replica volumes on different nodes by inheriting node-spreading rules from its pods: pod anti-affinity and topology spread constraints on `kubernetes.io/hostname`.
+
+**Options:**
+
+- `"disabled"` (default): Volumes are placed independently of each other.
+- `"enabled"`: Each volume inherits the rules of its pod. A required pod anti-affinity rule keeps the volume off nodes that already hold a volume with the same rule. A preferred pod anti-affinity rule or a topology spread constraint favors nodes that hold the fewest volumes with the same rule.
+
+**Requirements and Constraints:**
+
+- `numberOfReplicas` must be `"1"`.
+- `volumeBindingMode` must be `WaitForFirstConsumer`.
+- `dataLayout.type` must not be `"sharded"`.
+
+Longhorn rejects any StorageClass that sets `volumeAntiAffinity` to `"enabled"` without meeting these requirements.
+
+> For more details, see [Volume Anti-Affinity](../../high-availability/volume-anti-affinity).
 
 ## Helm Installs
 
