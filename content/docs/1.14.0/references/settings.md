@@ -1198,8 +1198,10 @@ Specify a Multus NetworkAttachmentDefinition to provide a dedicated network for 
 
 Leave this blank to use the default Kubernetes cluster network.
 
+This setting is the default for RWX volumes that do not have their own endpoint network. To give a single RWX volume its own network, see [Setting Endpoint Network For a Single RWX Volume](../../advanced-resources/deploy/storage-network#setting-endpoint-network-for-a-single-rwx-volume).
+
 > **Warning:**
-> This setting should change after all Longhorn RWX volumes are detached because some pods that run Longhorn components are recreated to apply the setting. When all RWX volumes are detached, Longhorn attempts to restart all CSI plugin pods immediately. When volumes are in use, pods that run Longhorn components are not restarted, so the settings must be reconfigured after the remaining volumes are detached. If you are unable to manually reconfigure the settings, you can opt to wait because settings are synchronized hourly.
+> This setting should change after all Longhorn RWX volumes that use it are detached because some pods that run Longhorn components are recreated to apply the setting. RWX volumes with their own endpoint network do not use this setting and do not have to be detached. When all RWX volumes that use the setting are detached, Longhorn attempts to restart all CSI plugin pods immediately. When these volumes are in use, pods that run Longhorn components are not restarted, so the settings must be reconfigured after the remaining volumes are detached. If you are unable to manually reconfigure the settings, you can opt to wait because settings are synchronized hourly.
 >
 > The RWX volumes are mounted with the endpoint network within the CSI plugin pod container network namespace. As a result, restarting the CSI plugin pod may lead to unresponsive RWX volume mounts. When this occurs, you must restart the workload pod to re-establish the mount connection. Alternatively, you can enable the [Automatically Delete Workload Pod when The Volume Is Detached Unexpectedly](#automatically-delete-workload-pod-when-the-volume-is-detached-unexpectedly) setting.
 
