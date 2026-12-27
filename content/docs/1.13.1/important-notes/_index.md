@@ -151,6 +151,16 @@ The larger pool gives V2 replica rebuilds under heavy writes more headroom. See 
 
 For more information, see [Issue #14589](https://github.com/longhorn/longhorn/issues/14589) and [Data Engine iobuf Large Pool Size](../references/settings/#data-engine-iobuf-large-pool-size).
 
+#### Lower Default NVMe-TCP I/O Queue Count
+
+The default value of `default-nvme-tcp-nr-io-queues` is now `2` instead of `0`. Previously, the kernel created one I/O queue per online CPU core for each V2 volume frontend, and each queue used memory from `Data Engine Memory Size`. On nodes with 64 CPU cores and 2048 MiB of data engine memory, new volumes could get stuck in `attaching` after about 20 V2 volumes were attached to the same node.
+
+A cluster that already has this setting, which was introduced in v1.12.2, keeps its current value after the upgrade. To use the new default, set `default-nvme-tcp-nr-io-queues` to `{"v2":"2"}`. The new value applies to a volume the next time it is attached.
+
+If you assign more than two CPU cores to the V2 Data Engine, increase this value to about the number of assigned cores. Too few queues can limit I/O performance.
+
+For more information, see [Issue #14707](https://github.com/longhorn/longhorn/issues/14707) and [Default NVMe-TCP Number Of IO Queues](../references/settings/#default-nvme-tcp-number-of-io-queues).
+
 ### Node and Disk Management
 
 #### Disk Config Not Regenerated on an Unmounted Disk Path

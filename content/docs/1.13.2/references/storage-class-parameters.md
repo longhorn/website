@@ -388,7 +388,7 @@ Specifies the frontend exposure mechanism for the volume:
 
 The number of I/O queues the kernel initiator creates when connecting a volume frontend over NVMe-TCP.
 
-- `0` means unspecified (uses the kernel default: one queue per online CPU core).
+- `0` means that the volume uses the global setting.
 - Valid range: `1` to `128` (or `0`).
 - Applies only to volumes using the V2 Data Engine with block device frontend.
 

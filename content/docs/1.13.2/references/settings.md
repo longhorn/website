@@ -654,9 +654,13 @@ For more details, see [Manager URL for External API Access](../../important-note
 
 #### Default NVMe-TCP Number Of IO Queues
 
-> Default: `{"v2":"0"}`
+> Default: `{"v2":"2"}`
 
-This setting defines the default number of I/O queues the kernel initiator creates when connecting a volume frontend over NVMe-TCP. It caps the in-flight commands per volume to the number of I/O queues multiplied by the negotiated queue size (128). This applies to volumes using the V2 Data Engine with the block device frontend, and changes take effect upon volume attachment or reattachment. You can override this value on a per-volume basis using `volume.spec.nvmeTcpNrIoQueues`. 0 means unspecified (kernel default, one queue per online core).
+This setting defines the default number of I/O queues the kernel initiator creates when connecting a volume frontend over NVMe-TCP. It caps the in-flight commands per volume to the number of I/O queues multiplied by the negotiated queue size (128). This applies to volumes using the V2 Data Engine with the block device frontend, and changes take effect upon volume attachment or reattachment. You can override this value on a per-volume basis using `volume.spec.nvmeTcpNrIoQueues`.
+
+Set this value to about the number of CPU cores assigned to the V2 Data Engine by [Data Engine CPU Mask](#data-engine-cpu-mask) or [Data Engine Number of CPU Cores](#data-engine-number-of-cpu-cores). For example, use `4` for a 4-core mask. Too few queues can limit I/O performance, and too many increase the CPU cost of each I/O.
+
+`0` means unspecified (kernel default, one queue per online core). Each queue uses memory from [Data Engine Memory Size](#data-engine-memory-size), so on nodes with many CPU cores, `0` limits the number of V2 volumes that can be attached.
 
 #### Default Ublk Queue Depth
 
