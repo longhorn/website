@@ -18,6 +18,7 @@ For the full release note, see the Longhorn v{{< current-version >}} release not
     - [Longhorn System Upgrade](#longhorn-system-upgrade)
   - [Full Interrupt Mode](#full-interrupt-mode)
   - [V2 Dedicated CPU Requirements](#v2-dedicated-cpu-requirements)
+  - [Optional Dedicated CPU Core for the SPDK Admin Reactor](#optional-dedicated-cpu-core-for-the-spdk-admin-reactor)
   - [CPU Isolation Enabled by Default](#cpu-isolation-enabled-by-default)
 - [Sharding Storage (Experimental)](#sharding-storage-experimental)
 - [Important Fixes](#important-fixes)
@@ -118,6 +119,16 @@ For more information, see:
 When assigning CPU cores to the V2 Data Engine, ensure that the V2 instance-manager pod has enough guaranteed CPU resources to cover the assigned cores. This provides dedicated CPU availability for SPDK reactors, prevents CPU contention, and helps maintain predictable performance and V2 Data Engine stability.
 
 You can verify that the guaranteed CPU resources match the CPU cores specified by `data-engine-cpu-mask` or `data-engine-number-of-cpu-cores`. For more details, see [Guaranteed Instance Manager CPU](../references/settings/#guaranteed-instance-manager-cpu), [Data Engine CPU Mask](../references/settings/#data-engine-cpu-mask), and [Data Engine Number of CPU Cores](../references/settings/#data-engine-number-of-cpu-cores).
+
+### Optional Dedicated CPU Core for the SPDK Admin Reactor
+
+When two or more CPU cores are assigned to the V2 Data Engine, the first (lowest-numbered) core runs only the SPDK admin reactor by default, and the other cores run the I/O pollers. This prevents heavy I/O from delaying management RPCs, but one core on each node serves no I/O.
+
+Longhorn v{{< current-version >}} adds the `data-engine-dedicated-main-core-enabled` setting, which is `{"v2":"true"}` by default. To run the I/O pollers on every assigned core, set it to `{"v2":"false"}`. The admin reactor then shares the first core with the pollers, so heavy I/O can delay RPC processing and cause timeouts.
+
+Changing this setting recreates the V2 instance manager pods that have no running instances.
+
+For more information, see [Issue #14632](https://github.com/longhorn/longhorn/issues/14632) and [Data Engine Dedicated Main Core Enabled](../references/settings/#data-engine-dedicated-main-core-enabled).
 
 ### CPU Isolation Enabled by Default
 
