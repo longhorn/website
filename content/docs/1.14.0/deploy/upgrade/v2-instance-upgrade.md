@@ -13,6 +13,13 @@ After upgrading the Longhorn manager, V2 instance managers must also be upgraded
 ### Prerequisites
 
 - Upgrade from Longhorn `v1.12.2` or later.
+- Enable NVMe native multipath in the kernel of every node that runs V2 volumes. During a live upgrade, the NVMe/TCP initiator connects to the temporary engine as another path of the same NVMe subsystem, and the volume keeps using the same block device only when native multipath merges the paths. To check, run the following command on each node. The output must be `Y`:
+
+  ```bash
+  cat /sys/module/nvme_core/parameters/multipath
+  ```
+
+  If the output is `N`, add `nvme_core.multipath=Y` to the kernel command line and reboot the node. If the file does not exist, the kernel is built without `CONFIG_NVME_MULTIPATH`. The live upgrade can still complete, but each engine switchover may cause the volume to become faulted and be reattached automatically, which interrupts I/O for tens of seconds. Schedule the upgrade in a maintenance window if the workload cannot tolerate this.
 
 > **Warning:**
 >
