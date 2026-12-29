@@ -1368,14 +1368,14 @@ Applies only to the V2 Data Engine. Specifies the memory size, in MiB, allocated
 
 #### Data Engine Interrupt Mode Enabled
 
-> Default: `{"v2":"false"}`
+> Default: `{"v2":"true"}`
 
 Applies only to the **V2 Data Engine**.
 
-Controls whether the Storage Performance Development Kit (SPDK) target daemon runs in **interrupt mode** or the default **polling mode**.
+Controls whether the Storage Performance Development Kit (SPDK) target daemon runs in the default **interrupt mode** or in **polling mode**. Existing clusters keep their current value after an upgrade.
 
-- `true`: Enables interrupt mode, reducing CPU usage by handling I/O through interrupts.
-- `false`: Keeps polling mode enabled for maximum performance and lowest latency.
+- `true`: Uses interrupt mode, reducing CPU usage by handling I/O through interrupts.
+- `false`: Uses polling mode for maximum performance and lowest latency.
 
 > **Warning**
 > - DO NOT CHANGE THIS SETTING WITH ATTACHED VOLUMES. Longhorn will block this setting update when there are attached v2 volumes.
