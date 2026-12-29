@@ -3,7 +3,9 @@ title: Interrupt Mode Support
 weight: 40
 ---
 
-Longhorn supports **SPDK interrupt mode** for V2 data engine volumes as an alternative to the default **polling mode**.
+Longhorn runs the V2 data engine in **SPDK interrupt mode** by default. **Polling mode** is available as an alternative.
+
+Interrupt mode is the default for new installations starting with v1.14.0. Clusters upgraded from an earlier version keep their current mode.
 
 In polling mode, SPDK reactors busy-poll for work. This keeps the allocated CPU cores close to 100% utilization and delivers the lowest latency. In interrupt mode, I/O completions wake the reactors through events, while SPDK keeps low-frequency background checks for NVMe/TCP control work and safety. This reduces idle CPU usage without changing the V2 data engine CPU allocation model.
 
@@ -13,7 +15,7 @@ Interrupt mode is a good fit for clusters with limited CPU resources, a relative
 
 ### Polling Mode and Interrupt Mode
 
-| | Polling Mode (Default) | Interrupt Mode |
+| | Polling Mode | Interrupt Mode (Default) |
 | --- | --- | --- |
 | I/O handling | Reactors continuously poll for work | I/O completions wake reactors through events |
 | Idle CPU usage | Close to 100% on each allocated CPU core | Very low, with low-frequency background checks |
@@ -54,7 +56,10 @@ Because the remaining checks run at low frequency rather than thousands of times
 
 ### Global Setting
 
-To enable interrupt mode globally, update the [data-engine-interrupt-mode-enabled](../../../references/settings#data-engine-interrupt-mode-enabled) setting.
+To select the mode globally, update the [data-engine-interrupt-mode-enabled](../../../references/settings#data-engine-interrupt-mode-enabled) setting:
+
+- `{"v2":"true"}`: Interrupt mode (default)
+- `{"v2":"false"}`: Polling mode
 
 ### Important Considerations
 
@@ -76,11 +81,11 @@ The important difference is CPU consumption, not CPU placement:
 
 For example, if the effective CPU mask is `0x3`, SPDK uses two reactors pinned to CPU 0 and CPU 1 in both modes. In interrupt mode, those reactors use very little CPU while idle, but the V2 data engine still cannot use CPUs outside CPU 0 and CPU 1. Under load, it can still saturate both CPUs.
 
-Keep these points in mind when enabling interrupt mode:
+Keep these points in mind when using interrupt mode:
 
 - **Keep at least 2 cores available** to the V2 data engine. The first reactor also handles management requests, so a single-core allocation can allow heavy I/O to delay management processing.
 - **Keep the effective Instance Manager CPU request aligned** with the CPU mask. Even though idle usage is low in interrupt mode, the reactors still need those CPUs during I/O bursts. See [Guaranteed Instance Manager CPU](../../../references/settings#guaranteed-instance-manager-cpu).
-- **Do not shrink the CPU mask** as a substitute for enabling interrupt mode. A smaller mask reduces the number of reactors available for I/O; interrupt mode reduces idle CPU consumption without removing reactors.
+- **Do not shrink the CPU mask** as a substitute for using interrupt mode. A smaller mask reduces the number of reactors available for I/O; interrupt mode reduces idle CPU consumption without removing reactors.
 
 ## Limitations
 
