@@ -9,7 +9,7 @@ To create a recurring job, you can go to the `Recurring Jobs` page in Longhorn a
 
 You can configure,
 - Any groups that the job should belong to
-- The type of schedule, either `backup`, `backup-force-create`, `snapshot`, `snapshot-force-create`, `snapshot-cleanup`, `snapshot-delete` or `filesystem-trim`
+- The type of schedule, either `backup`, `backup-force-create`, `snapshot`, `snapshot-force-create`, `snapshot-cleanup`, `snapshot-group`, `snapshot-delete` or `filesystem-trim`
 - The time that the backup or snapshot will be created, in the form of a [CRON expression](https://en.wikipedia.org/wiki/Cron#CRON_expression)
 - How the backups or snapshots are retained, either by number (`count-based`) or by age (`age-based`). For more information, see [Retention Policies](#retention-policies).
 - The number of jobs to run concurrently
@@ -78,6 +78,8 @@ The following parameters should be specified for each recurring job selector:
   - `snapshot-cleanup`: periodically purge removable snapshots and system snapshots
     > **Note:** retain value has no effect for this task, Longhorn automatically mutates the `retain` value to 0 and the `retainAge` value to `0s`.
 
+  - `snapshot-group`: periodically create snapshot-groups
+
   - `snapshot-delete`: periodically remove and purge all kinds of snapshots that exceed the retention count.
     > **Note:** The `retain` value is independent of each recurring job.
     >
@@ -86,14 +88,17 @@ The following parameters should be specified for each recurring job selector:
     > - `snapshot-delete`: with retain value set to 2
     >
     > Eventually, there will be 2 snapshots retained after a complete `snapshot-delete` task execution.
+    >
+    > `snapshot-delete` does not delete snapshots that belong to a snapshot group, because that would degrade the group.
+    > To remove them, delete the snapshot group.
 
   - `filesystem-trim`: periodically trim filesystem to reclaim disk space
 
-  > **Note:** The `snapshot-cleanup`, `snapshot-delete`, and `filesystem-trim` tasks support only the `count-based` retention policy. Longhorn rejects such a recurring job when `retentionPolicy` is set to `age-based`.
+  >   **Note:** The `snapshot-cleanup`, `snapshot-delete`, and `filesystem-trim` tasks support only the `count-based` retention policy. Longhorn rejects such a recurring job when `retentionPolicy` is set to `age-based`.
 
 - **`cron`**: Cron expression. It tells the execution time of the job.
 
-- **`retain`**: How many snapshots/backups Longhorn will retain for each volume job. It should be no less than 1. This value is used only when `retentionPolicy` is `count-based`.
+- **`retain`**: How many snapshots, backups, or snapshot-groups Longhorn will retain for each volume job. It should be no less than 1. This value is used only when `retentionPolicy` is `count-based`.
 
 - **`concurrency`**: The number of jobs to run concurrently. It should be no less than 1.
 
@@ -113,8 +118,8 @@ The `retentionPolicy` field determines which snapshots and backups a recurring j
 
 | `retentionPolicy` | Field used | Behavior |
 | --- | --- | --- |
-| `count-based` (default) | `retain` | Keeps the newest `retain` snapshots/backups of the job and deletes the older ones, regardless of their age. `retainAge` is ignored. |
-| `age-based` | `retainAge` | Deletes the snapshots/backups of the job that are older than `retainAge` and keeps the rest, regardless of how many there are. `retain` is ignored. |
+| `count-based` (default) | `retain` | Keeps the newest `retain` snapshots/backups/snapshot groups of the job and deletes the older ones, regardless of their age. For snapshot groups, `Failed` groups are deleted first, then groups that are not ready to use, then the oldest ready groups. `retainAge` is ignored. |
+| `age-based` | `retainAge` | Deletes the snapshots/backups/snapshot groups of the job that are older than `retainAge` and keeps the rest, regardless of how many there are. `retain` is ignored. |
 
 `age-based` retention is a rolling window that Longhorn re-evaluates on every run, so the number of retained snapshots/backups varies with how frequently the job runs.
 
@@ -266,5 +271,5 @@ Note that during the time the volume was attached automatically, the volume is n
 Longhorn performs delta backups by default, which means that only data that was changed since the last backup is uploaded. However, when a data block in the backupstore becomes corrupted, Longhorn does not replace that data block with a healthy one during subsequent backup operations. Corrupted data blocks in the backupstore may cause restoration operations to fail.
 When a non-zero `full-backup-interval` parameter is set, Longhorn performs a full backup every `full-backup-interval` incremental backups. During a full backup, Longhorn uploads all data blocks in the volume. Data blocks that exist in the backupstore, including corrupted ones, are overwritten.
 
-> **Important**: 
+> **Important**:
 > Performing a full backup might take longer and generate higher network throughput and costs than the default incremental backup.
