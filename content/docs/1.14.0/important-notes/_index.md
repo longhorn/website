@@ -12,6 +12,7 @@ For the full release note, see the Longhorn v{{< current-version >}} release not
   - [Node Drain With Strict-Local Volumes](#node-drain-with-strict-local-volumes)
   - [Volume Anti-Affinity](#volume-anti-affinity)
   - [Signed Container Images](#signed-container-images)
+  - [Renamed Helm Value for Replica Rebuild Concurrent Sync Limit](#renamed-helm-value-for-replica-rebuild-concurrent-sync-limit)
 - [V2 Data Engine](#v2-data-engine)
   - [Notice](#notice)
     - [Periodic Backups Recommended for V2 Volumes](#periodic-backups-recommended-for-v2-volumes)
@@ -97,6 +98,16 @@ cosign verify docker.io/longhornio/longhorn-manager:v{{< current-version >}} \
 For more information, see:
 * [Issue #14542](https://github.com/longhorn/longhorn/issues/14542)
 * [Container Image Signing](https://github.com/longhorn/longhorn-manager#container-image-signing)
+
+### Renamed Helm Value for Replica Rebuild Concurrent Sync Limit
+
+Starting in v{{< current-version >}}, the Helm value for the [Replica Rebuild Concurrent Sync Limit](../references/settings/#replica-rebuild-concurrent-sync-limit) setting is `defaultSettings.replicaRebuildConcurrentSyncLimit`. Previously, its name was `defaultSettings.rebuildConcurrentSyncLimit`, and the chart rendered it with a setting name that Longhorn does not know, so the setting did not change.
+
+Helm does not report an error for the old name. If your Helm values use it, change it to `defaultSettings.replicaRebuildConcurrentSyncLimit` before or together with the upgrade.
+
+> **Note:** When you set the new Helm value, Longhorn applies it to the setting during the upgrade and replaces the value that you set in the UI or with `kubectl`. To keep the current value of the setting, set `defaultSettings.replicaRebuildConcurrentSyncLimit` to that value. As an alternative, do not set `defaultSettings.replicaRebuildConcurrentSyncLimit`.
+
+For more information, see [Issue #14943](https://github.com/longhorn/longhorn/issues/14943).
 
 ## V2 Data Engine
 
