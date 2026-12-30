@@ -109,6 +109,7 @@ weight: 1
   - [Kubernetes Cluster Autoscaler Enabled (Experimental)](#kubernetes-cluster-autoscaler-enabled-experimental)
   - [Storage Network](#storage-network)
   - [Endpoint Network for RWX Volume](#endpoint-network-for-rwx-volume)
+  - [Data Plane IP Family](#data-plane-ip-family)
   - [Remove Snapshots During Filesystem Trim](#remove-snapshots-during-filesystem-trim)
   - [Guaranteed Instance Manager CPU](#guaranteed-instance-manager-cpu)
   - [Disable Snapshot Purge](#disable-snapshot-purge)
@@ -1224,6 +1225,22 @@ This setting is the default for RWX volumes that do not have their own endpoint 
 > The RWX volumes are mounted with the endpoint network within the CSI plugin pod container network namespace. As a result, restarting the CSI plugin pod may lead to unresponsive RWX volume mounts. When this occurs, you must restart the workload pod to re-establish the mount connection. Alternatively, you can enable the [Automatically Delete Workload Pod when The Volume Is Detached Unexpectedly](#automatically-delete-workload-pod-when-the-volume-is-detached-unexpectedly) setting.
 
 For more information, see [Storage Network](../../advanced-resources/deploy/storage-network).
+
+#### Data Plane IP Family
+
+> Default: `""`
+
+Selects the IP family used by Longhorn components for data engine and internal data transfer communications.
+
+- Empty (default): Longhorn does not explicitly select an IP family, preserving the behavior of earlier releases. Each component uses its pod's primary IP, or its IP on the storage network if a storage network is configured. On a dual-stack cluster, the IP family depends on the primary IP selected for each pod based on the cluster and storage network configurations.
+- `ipv4` or `ipv6`: Longhorn uses only addresses of the specified family and does not fall back to the other family. Both the Pod network and the storage network, if configured, must support the selected family.
+
+> **Warning:**
+> - Detach all volumes before changing this setting. Longhorn rejects the change while a volume is not detached. Longhorn recreates the Instance Manager and Backing Image Manager pods to apply the change.
+> - The setting does not apply to the local data engine.
+> - With `ipv4` or `ipv6`, a V1 volume needs an engine image of Longhorn v1.14.0 or later (CLI API version 13 or later). Longhorn does not start an engine of an older engine image.
+
+For information about the storage network, see [Storage Network](../../advanced-resources/deploy/storage-network).
 
 #### Remove Snapshots During Filesystem Trim
 

@@ -41,6 +41,7 @@ For the full release note, see the Longhorn v{{< current-version >}} release not
 - [Networking](#networking)
   - [Internal Network Policies](#internal-network-policies)
   - [Per-Volume Endpoint Network for RWX Volumes](#per-volume-endpoint-network-for-rwx-volumes)
+  - [Data Plane IP Family for Dual-Stack Clusters](#data-plane-ip-family-for-dual-stack-clusters)
 
 ## Breaking Changes
 
@@ -329,3 +330,13 @@ Longhorn v{{< current-version >}} lets you give a single RWX volume its own endp
 Clients on the volume's network mount the volume directly over NFS. Pods in the Longhorn cluster cannot use such a volume through its PVC, because the Longhorn CSI driver refuses to attach it.
 
 For more information, see [Issue #13695](https://github.com/longhorn/longhorn/issues/13695) and [Storage Network](../advanced-resources/deploy/storage-network#setting-endpoint-network-for-a-single-rwx-volume).
+
+### Data Plane IP Family for Dual-Stack Clusters
+
+Longhorn v{{< current-version >}} adds the [Data Plane IP Family](../references/settings/#data-plane-ip-family) setting. On a dual-stack cluster, set it to `ipv4` or `ipv6` to make Longhorn use only addresses of that family for data engine and internal data transfer communications. The default is empty, which keeps the behavior of earlier releases.
+
+You can change the setting only when all volumes are detached. With `ipv4` or `ipv6`, a V1 volume needs an engine image of Longhorn v1.14.0 or later (CLI API version 13 or later). Upgrade the V1 volumes that use an older engine image before you change the setting.
+
+Longhorn now creates the Share Manager Services of RWX volumes with the `PreferDualStack` IP family policy. This policy does not depend on the setting. On a dual-stack cluster, the Share Manager Service of an RWX volume without an endpoint network then gets a ClusterIP of each family, so NFS clients of either family can reach it. After the upgrade, Longhorn updates the Service of each running Share Manager. The Service keeps its primary ClusterIP, and the published endpoint does not change.
+
+For more information, see [Issue #13050](https://github.com/longhorn/longhorn/issues/13050).
