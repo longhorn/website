@@ -20,6 +20,22 @@ See the [Kubernetes documentation](https://kubernetes.io/docs/concepts/services-
 > Note: If you are writing network policies, please revisit this page before upgrading Longhorn to make the necessary adjustments to your network policies.
 > Note: Depending on your CNI for cluster network, there might be some delay when Kubernetes applying netowk policies to the pod. This delay may fail Longhorn recurring job for taking Snapshot or Backup of the Volume since it cannot access longhorn-manager in the beginning. This is a known issue found in K3s with Traefik and is beyond Longhorn control.
 
+### IP Family on Dual-Stack Clusters
+
+On a dual-stack cluster, the [Data Plane IP Family](../settings/#data-plane-ip-family) setting selects the IP family of the data engine and internal data transfer traffic. When the setting is empty (default), each component uses its pod's primary IP, or its IP on the storage network if a storage network is configured. When the setting is `ipv4` or `ipv6`, Longhorn uses only addresses of that family for the traffic that the table below shows as `Selected family`. If your NetworkPolicy objects use `ipBlock` CIDRs for this traffic, for example `networkPolicies.v1DataEngineInitiatorSourceCIDRs`, include the CIDRs of the selected family.
+
+Traffic | Port | IP family when the setting is `ipv4` or `ipv6`
+--- | --- | ---
+`Longhorn Manager` to `Instance Manager` | 8500-8504 | Selected family. The Instance Manager of the local data engine keeps its primary pod IP.
+`Instance Manager` to `Other Instance Manager` | 10000-30000 | Selected family, on the storage network if configured
+`Backing Image Data Source` to `Instance Manager` | 10000-30000 | Selected family, on the storage network if configured
+`Node in the Cluster` to `Instance Manager` (V1 iSCSI) | 3260 | Selected family
+`Longhorn Manager` to `Backing Image Manager` | 8000 | Selected family
+`Backing Image Manager` to `Other Backing Image Manager` | 8000, 30001-31000 | Selected family, on the storage network if configured
+`Longhorn Manager`, `Instance Manager`, and `Backing Image Manager` to `Backing Image Data Source` | 8000, 8002 | Family of the setting when Longhorn created the Backing Image Data Source pod. Traffic from `Instance Manager` and `Backing Image Manager` is on the storage network if configured.
+Backing image upload and download through `Longhorn Manager` | 8000 (upload to `Backing Image Data Source`); 8001 (download from `Backing Image Manager`) | Primary IP of the target pod, for all setting values
+`Node in the cluster` to `Share Manager` (NFS) | 2049 | Not changed by the setting. Each Share Manager Service uses the `PreferDualStack` IP family policy. For an RWX volume without an endpoint network, NFS clients of either family can connect.
+
 ### Longhorn Manager
 #### Ingress:
 From | Port | Protocol
