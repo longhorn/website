@@ -3,6 +3,7 @@ title: Replica Rebuilding
 weight: 6
 ---
 - [Replica Rebuilding Workflow](#replica-rebuilding-workflow)
+  - [System Generated Snapshot Cleanup When Reusing a Replica](#system-generated-snapshot-cleanup-when-reusing-a-replica)
   - [Full Replica Rebuilding](#full-replica-rebuilding)
   - [Delta Replica Rebuilding](#delta-replica-rebuilding)
   - [Fast Replica Rebuilding](#fast-replica-rebuilding)
@@ -50,6 +51,17 @@ Replica rebuilding may be triggered in the following scenarios for v1 data engin
       - If **NO**, check if both the source and target snapshot hold ranged checksums
         - If **YES**, fetching and comparing the entire ranges' checksums of the source and target snapshot. If mismatches are found, only copy mismatched parts. See [Fast Replica Rebuilding](#fast-replica-rebuilding)
         - If **NO**, delete the existing target snapshot. Then start copying the entire snapshot from the source replica to the target replica. See [Full Replica Rebuilding](#full-replica-rebuilding)
+
+### System Generated Snapshot Cleanup When Reusing a Replica
+
+When Longhorn reuses a failed V1 or V2 replica, it skips the automatic system generated snapshot purge before rebuilding, including when retrying an interrupted rebuild. A purge can merge a parent snapshot into its child on the healthy replicas while the failed replica still has both. Longhorn matches snapshots by name, so it may have to copy data the failed replica already holds. Skipping the purge preserves those matches. On V2, this saves traffic only for snapshots that already have checksums; Longhorn still copies an unhashed system snapshot in full.
+
+With [automatic snapshot cleanup](../../references/settings/#automatically-clean-up-system-generated-snapshot) enabled (the default), Longhorn still purges before rebuilding a **new** replacement replica and after a successful rebuild. Two details apply to V1:
+
+- If a purge is already running, Longhorn waits for it to finish before rebuilding the reused replica.
+- If a snapshot capacity limit prevents the engine from taking the snapshot that starts the rebuild, Longhorn purges and retries once.
+
+Skipping the pre-rebuild purge does not prevent other purges. If a user or recurring job deletes a snapshot while the replica is unavailable, the rebuild may still need to copy the merged data.
 
 ### Full Replica Rebuilding
 
@@ -119,10 +131,10 @@ For more details, see [Fast Replica Rebuilding](./fast-replica-rebuilding).
     Tune the number of concurrent rebuilds using the `concurrent-replica-rebuild-per-node-limit` setting.
 - **Multiple replica failures**
   - **Why it matters**:  
-    Increases rebuild complexity and duration. If the `auto-cleanup-system-generated-snapshot` setting is `true` and no user-created snapshots exist, then when two replicas fail before either has been rebuilt, Longhorn must perform at least one **full data transfer** to restore volume health.  
+    If two replicas fail, the purge after the first successful rebuild can merge snapshots while the second replica is still unavailable. Rebuilding the second replica may then require a full data transfer, even though Longhorn skips its pre-rebuild purge.
     For more details, see [Avoid "full data transfer" when rebuilding two failed replicas](https://github.com/longhorn/longhorn/issues/9335)
   - **How to prevent**:
-    1. Manually disable `auto-cleanup-system-generated-snapshot before doing maintenance` before performing maintenance.
+    1. To prevent the post-rebuild purge during planned maintenance, temporarily disable `auto-cleanup-system-generated-snapshot`.
     2. Take user-created snapshots of all volumes before starting maintenance.
     3. Use a recurring job to take snapshots regularly.
 - **Scale Replica Rebuilding**

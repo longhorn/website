@@ -254,7 +254,7 @@ This prevent the draining process stuck by the PDB of instance-manager which sti
 
 > Default: `true`
 
-Longhorn will generate system snapshot during replica rebuild, and if a user doesn't setup a recurring snapshot schedule, all the system generated snapshots would be left in the replica, and user has to delete them manually, this setting allow Longhorn to automatically cleanup system generated snapshot before and after replica rebuild.
+When enabled, Longhorn cleans up system-generated snapshots before rebuilding a new replacement replica and after a successful rebuild. For a reused V1 or V2 replica, Longhorn skips cleanup before the rebuild, so it can reuse matching snapshots. If a V1 snapshot capacity limit prevents the rebuild from starting, Longhorn cleans up and retries once. See [Snapshot Cleanup When Reusing a Replica](../../advanced-resources/rebuilding/#system-generated-snapshot-cleanup-when-reusing-a-replica).
 
 #### Automatically Clean up Outdated Snapshots of Recurring Backup Jobs
 
