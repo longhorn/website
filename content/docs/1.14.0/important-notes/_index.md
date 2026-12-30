@@ -221,7 +221,10 @@ For more information, see:
 
 Longhorn v1.12.1 enables ingress `NetworkPolicy` resources for internal component endpoints and RPCs by default, including the instance-manager gRPC endpoint used for engine control. The policies take effect only when the CNI plugin enforces `NetworkPolicy`. Otherwise, the resources are created but have no effect. For details, see [Network Policy](../advanced-resources/security/network-policy).
 
-Starting in v1.13.1, the `instance-manager` policy renders the TCP/3260 rule only when `networkPolicies.v1DataEngineInitiatorSourceCIDRs` is non-empty, with one `ipBlock` per CIDR. With the default empty list, no dedicated TCP/3260 rule is generated, so pods other than the Longhorn components already allowed by the policy can no longer connect to the V1 iSCSI target, whether they run on the same node or on other nodes. The V1 `blockdev` frontend continues to work on CNIs that follow the Kubernetes NetworkPolicy rule that traffic from the pod's own node is always allowed, because the kernel iSCSI initiator runs in the host network namespace and logs in to the instance-manager pod on the same node. Host processes and `hostNetwork` pods on the same node can still reach TCP/3260, because Kubernetes treats them as node traffic.
+Starting in v1.13.1, the `instance-manager` policy has a TCP/3260 rule for the V1 iSCSI target only when `networkPolicies.v1DataEngineInitiatorSourceCIDRs` is not empty. With the default empty list, only the Longhorn components in the policy and host traffic from the node of the `instance-manager` pod can connect. Other pods that do not use `hostNetwork`, also on that node, and initiators outside that node cannot connect. This default is sufficient for the V1 `blockdev` frontend, because its initiator runs in the host network namespace of that node. This applies only when the CNI follows the Kubernetes NetworkPolicy rule that traffic from the pod's own node is always allowed.
+
+<details>
+<summary>Read this section if your CNI plugin enforces <code>NetworkPolicy</code></summary>
 
 Set the value before or together with the upgrade to v1.13.1 or later (for example, with `helm upgrade --set` or a values file) if any of the following applies. Otherwise, V1 volume attachment can get stuck.
 
@@ -252,6 +255,8 @@ For manifest installations, delete only these six internal NetworkPolicy resourc
 These resources are defined in `longhorn.yaml` and `longhorn-okd.yaml`. Do not use `kubectl delete -f` on an entire Longhorn manifest or delete the Longhorn installation. Applying either unmodified manifest later recreates the policies.
 
 If an upgrade fails because these policies block required traffic, set `networkPolicies.restrictInternalTraffic=false` and retry the same upgrade.
+
+</details>
 
 For more information, see [Issue #13438](https://github.com/longhorn/longhorn/issues/13438).
 
