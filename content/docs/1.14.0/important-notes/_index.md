@@ -35,6 +35,7 @@ For the full release note, see the Longhorn v{{< current-version >}} release not
   - [V1 and V2 Data Engines](#v1-and-v2-data-engines)
     - [Existing Volume Reformatted During I/O Errors](#existing-volume-reformatted-during-io-errors)
     - [Replica Rebuild Stalled Without a Storage Network Attachment](#replica-rebuild-stalled-without-a-storage-network-attachment)
+    - [Rebuilding a Reused Replica](#rebuilding-a-reused-replica)
   - [V1 Data Engine](#v1-data-engine)
     - [Incorrect V1 Backup Data After a Snapshot Purge](#incorrect-v1-backup-data-after-a-snapshot-purge)
     - [Data Loss During V1 Replica Rebuild With Unaligned Concurrent Writes](#data-loss-during-v1-replica-rebuild-with-unaligned-concurrent-writes)
@@ -294,6 +295,14 @@ Longhorn now replaces such a pod automatically. If the pod is already serving vo
 For more information, see:
 * [Issue #14127](https://github.com/longhorn/longhorn/issues/14127)
 * [Storage Network](../advanced-resources/deploy/storage-network)
+
+#### Rebuilding a Reused Replica
+
+Longhorn no longer purges snapshots before rebuilding a reused V1 or V2 replica. Previously, that purge could merge snapshots on the healthy replicas and force Longhorn to resend unchanged data. No configuration change is required. With automatic cleanup enabled, Longhorn still purges after a successful rebuild. On V1, it also purges and retries once if a snapshot capacity limit prevents the rebuild from starting.
+
+For details, including when data must still be copied, see:
+* [Issue #11113](https://github.com/longhorn/longhorn/issues/11113).
+* [Snapshot Cleanup When Reusing a Replica](../advanced-resources/rebuilding/#system-generated-snapshot-cleanup-when-reusing-a-replica)
 
 ### V1 Data Engine
 
