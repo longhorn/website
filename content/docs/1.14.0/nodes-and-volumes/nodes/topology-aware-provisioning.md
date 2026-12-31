@@ -24,6 +24,8 @@ The `volumeTopology` StorageClass parameter controls whether Longhorn stores a t
 | `zonal` | One selected zone | Restricted to the selected zone. | Replicas and shards must stay in the selected zone. |
 | `regional` | One selected region | Restricted to the selected region. | Replicas and shards must stay in the selected region, and may still spread across zones within that region. |
 
+For `zonal` and `regional` volumes, Longhorn drops the well-known keys narrower than the domain from the PV `nodeAffinity`, even if they are listed in `csi-allowed-topology-keys`: `kubernetes.io/hostname` for `zonal`, and `topology.kubernetes.io/zone` and `kubernetes.io/hostname` for `regional`. This keeps the PV as wide as the domain, so a cluster that lists the zone key for its `zonal` StorageClasses does not narrow its `regional` volumes.
+
 `zonal` requires `topology.kubernetes.io/zone` and `regional` requires `topology.kubernetes.io/region` to be listed in the `csi-allowed-topology-keys` setting. If the nodes report the required label but the setting filters it out, provisioning is rejected instead of silently creating an unconstrained volume. If the nodes do not report the label at all, Longhorn creates the volume without a topology constraint, so a single StorageClass can serve both labeled multi-zone clusters and unlabeled single-zone clusters.
 
 For `zonal` volumes, Longhorn requires `replicaZoneSoftAntiAffinity` to be `enabled`. A zonal volume keeps all replicas in one zone, so hard zone anti-affinity cannot be satisfied for more than one replica. If `replicaZoneSoftAntiAffinity` is unset or set to `ignored`, Longhorn records `enabled` on the volume instead of following the global setting. A StorageClass that explicitly sets both `volumeTopology: "zonal"` and `replicaZoneSoftAntiAffinity: "disabled"` is rejected during provisioning.
@@ -78,7 +80,7 @@ The provisioning process follows these steps:
 
 1. **Topology Discovery**: The Kubernetes CSI external-provisioner sends Longhorn the topology requirements in the `CreateVolume` request. With `WaitForFirstConsumer`, the requirements are based on the node selected for the first consumer pod.
 2. **Filtering**: Longhorn keeps only the topology keys listed in `csi-allowed-topology-keys` and returns the filtered topology to Kubernetes. Kubernetes records the returned topology in the PV `nodeAffinity`.
-3. **Volume Topology Enforcement**: If `volumeTopology` is `zonal` or `regional`, Longhorn also stores the selected domain in the Volume spec as `topologyRequirement` and uses it as a data placement constraint.
+3. **Volume Topology Enforcement**: If `volumeTopology` is `zonal` or `regional`, Longhorn also stores the selected domain in the Volume spec as `topologyRequirement` and uses it as a data placement constraint. The topology returned in step 2 is limited to the same domain.
 
 Several fields work together:
 
