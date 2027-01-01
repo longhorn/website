@@ -195,3 +195,4 @@ allowedTopologies:
 - [Storage Class Parameters](../../../references/storage-class-parameters/)
 - [CSI Allowed Topology Keys setting](../../../references/settings/#csi-allowed-topology-keys)
 - [Scheduling](../scheduling)
+- [Volume Anti-Affinity](../../../high-availability/volume-anti-affinity)
